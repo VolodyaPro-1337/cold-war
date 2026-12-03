@@ -9,8 +9,8 @@ gui.Name = "ColdWarEagle"
 gui.ResetOnSpawn = false
  gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(280, 130)
-panel.Position = UDim2.new(0, 24, 0.5, -65)
+panel.Size = UDim2.fromOffset(280, 190)
+panel.Position = UDim2.new(0, 24, 0.5, -95)
 panel.BackgroundColor3 = Color3.fromRGB(20, 27, 22)
 panel.BorderColor3 = Color3.fromRGB(117, 130, 77)
 panel.Parent = gui
@@ -39,6 +39,26 @@ status.Font = Enum.Font.Code
 status.TextSize = 12
 status.TextColor3 = Color3.fromRGB(160, 174, 133)
 status.Parent = panel
+local distanceLabel = Instance.new("TextLabel")
+distanceLabel.Position = UDim2.fromOffset(12, 124)
+distanceLabel.Size = UDim2.fromOffset(150, 36)
+distanceLabel.BackgroundTransparency = 1
+distanceLabel.Text = "ДАЛЬНОСТЬ (studs)"
+distanceLabel.Font = Enum.Font.Code
+distanceLabel.TextSize = 12
+distanceLabel.TextColor3 = Color3.fromRGB(206, 214, 159)
+distanceLabel.Parent = panel
+local distanceInput = Instance.new("TextBox")
+distanceInput.Position = UDim2.fromOffset(166, 124)
+distanceInput.Size = UDim2.fromOffset(102, 36)
+distanceInput.BackgroundColor3 = Color3.fromRGB(49, 65, 40)
+distanceInput.TextColor3 = Color3.fromRGB(222, 230, 184)
+distanceInput.Font = Enum.Font.Code
+distanceInput.TextSize = 16
+distanceInput.ClearTextOnFocus = false
+distanceInput.Text = "2000"
+distanceInput.Parent = panel
+local maxDistance = 2000
 local enabled = true
 local entries = {}
 local connections = {}
@@ -91,20 +111,28 @@ local function update()
         local head = character and character:FindFirstChild("Head")
         local root = character and character:FindFirstChild("HumanoidRootPart")
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        local visible = enabled and enemy(target) and character and character:IsDescendantOf(workspace)
+        local distance = ownRoot and root and (ownRoot.Position - root.Position).Magnitude
+        local visible = enabled and distance and distance <= maxDistance and enemy(target) and character and character:IsDescendantOf(workspace)
             and head and root and humanoid and humanoid.Health > 0
         local entry = entries[target]
         if entry and (not visible or entry.character ~= character) then remove(target) end
         if visible then
             if not entries[target] then create(target, character, head) end
-            local distance = ownRoot and math.floor((ownRoot.Position - root.Position).Magnitude)
-            entries[target].text.Text = target.DisplayName .. (distance and (" | " .. distance .. " studs") or "")
+            entries[target].text.Text = math.floor(distance) .. " studs"
             count += 1
         end
     end
     toggle.Text = enabled and "[ ВКЛЮЧЕНО ]  •  INSERT" or "[ ВЫКЛЮЧЕНО ]  •  INSERT"
     status.Text = "ЦЕЛЕЙ " .. count .. "  /  " .. (player.Team and player.Team.Name or "ЛОББИ")
 end
+table.insert(connections, distanceInput.FocusLost:Connect(function()
+    local value = tonumber(distanceInput.Text)
+    if value and value == value and value > 0 and value < math.huge then
+        maxDistance = math.clamp(math.floor(value), 1, 100000)
+    end
+    distanceInput.Text = tostring(maxDistance)
+    update()
+end))
 local function flip()
     enabled = not enabled
     update()
